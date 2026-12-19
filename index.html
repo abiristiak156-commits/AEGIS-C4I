@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AEGIS-C4I | Tactical Command & Control Dashboard</title>
+    <style>
+        :root {
+            --bg-dark: #0a0f18;
+            --panel-bg: #111927;
+            --border-color: #1e2d44;
+            --accent-cyan: #00f0ff;
+            --accent-green: #00ff88;
+            --accent-red: #ff3b5c;
+            --accent-amber: #ffaa00;
+            --text-main: #e2e8f0;
+            --text-muted: #8b9bb4;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Consolas, monospace; }
+        body { background-color: var(--bg-dark); color: var(--text-main); padding: 20px; }
+        header {
+            display: flex; justify-content: space-between; align-items: center;
+            border-bottom: 2px solid var(--border-color); padding-bottom: 15px; margin-bottom: 20px;
+            flex-wrap: wrap; gap: 10px;
+        }
+        .title-group h1 { color: var(--accent-cyan); font-size: 1.6rem; letter-spacing: 1.5px; }
+        .title-group p { color: var(--text-muted); font-size: 0.85rem; margin-top: 4px; }
+        .credits { text-align: right; font-size: 0.85rem; color: var(--accent-green); }
+        .credits span { display: block; color: var(--text-muted); font-size: 0.78rem; }
+
+        .grid-container {
+            display: grid; grid-template-columns: 1.4fr 1fr; gap: 20px;
+        }
+        @media (max-width: 900px) { .grid-container { grid-template-columns: 1fr; } }
+
+        .panel {
+            background: var(--panel-bg); border: 1px solid var(--border-color);
+            border-radius: 8px; padding: 18px; box-shadow: 0 4px 20px rgba(0,0,0,0.4);
+        }
+        .panel h2 {
+            font-size: 1rem; color: var(--accent-cyan); border-bottom: 1px solid var(--border-color);
+            padding-bottom: 8px; margin-bottom: 14px; text-transform: uppercase; letter-spacing: 1px;
+        }
+
+        canvas {
+            width: 100%; height: 420px; background: #060a10;
+            border: 1px solid #243652; border-radius: 6px; display: block;
+        }
+
+        .controls { display: flex; gap: 10px; margin-top: 15px; flex-wrap: wrap; }
+        button {
+            padding: 10px 16px; border: none; border-radius: 5px; font-weight: bold;
+            cursor: pointer; transition: 0.2s; font-size: 0.85rem; text-transform: uppercase;
+        }
+        .btn-primary { background: var(--accent-cyan); color: #050a12; }
+        .btn-primary:hover { background: #00c8d6; }
+        .btn-danger { background: var(--accent-red); color: white; }
+        .btn-danger:hover { background: #d92b48; }
+        .btn-safe { background: var(--accent-green); color: #050a12; }
+
+        .module-box {
+            background: #0d1420; border-left: 4px solid var(--accent-cyan);
+            padding: 12px; margin-bottom: 14px; border-radius: 4px;
+        }
+        .module-box.cyber { border-left-color: var(--accent-green); }
+        .module-box.cyber.alert { border-left-color: var(--accent-red); }
+        .module-box.medevac { border-left-color: var(--accent-amber); }
+
+        .module-title { font-size: 0.85rem; color: var(--text-muted); margin-bottom: 6px; font-weight: bold; }
+        .module-data { font-size: 0.95rem; line-height: 1.5; }
+        .badge {
+            display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 0.75rem; font-weight: bold;
+        }
+        .badge-safe { background: rgba(0, 255, 136, 0.15); color: var(--accent-green); }
+        .badge-alert { background: rgba(255, 59, 92, 0.2); color: var(--accent-red); }
+    </style>
+</head>
+<body>
+
+<header>
+    <div class="title-group">
+        <h1>AEGIS-C4I // TACTICAL COMMAND & CONTROL</h1>
+        <p>AI-Driven Acoustic Threat Localization, Cyber-Defense & Autonomous MEDEVAC Framework</p>
+    </div>
+    <div class="credits">
+        <strong>Istiak Abir & Nusrat Jahan Orin</strong>
+        <span>Department of Information & Communication Engineering (ICE), BAUET</span>
+    </div>
+</header>
+
+<div class="grid-container">
+    <div class="panel">
+        <h2>Tactical Battlefield Radar & Sector Map (2km x 2km)</h2>
+        <canvas id="tacticalMap" width="600" height="420"></canvas>
+        <div class="controls">
+            <button class="btn-primary" onclick="simulateThreat(false)">Simulate Acoustic Threat</button>
+            <button class="btn-danger" onclick="simulateThreat(true)">Simulate Cyber Spoofing Attack</button>
+        </div>
+    </div>
+
+    <div class="panel">
+        <h2>Live System Telemetry & AI Modules</h2>
+
+        <div class="module-box">
+            <div class="module-title">MODULE 4: ACOUSTIC TDOA THREAT LOCALIZATION</div>
+            <div class="module-data" id="mod4-output">
+                Status: Monitoring 4 Acoustic Array Sensors...<br>
+                Click "Simulate Acoustic Threat" to run TDOA triangulation.
+            </div>
+        </div>
+
+        <div class="module-box cyber" id="mod5-box">
+            <div class="module-title">MODULE 5: TACTICAL CYBER-DEFENSE SHIELD (ML IDS)</div>
+            <div class="module-data" id="mod5-output">
+                Network Status: <span class="badge badge-safe">SAFE (VERIFIED)</span><br>
+                Packet Rate: 51.2 Hz | Latency: 11.8 ms | Jitter: 1.4 ms
+            </div>
+        </div>
+
+        <div class="module-box medevac">
+            <div class="module-title">MODULE 10: AUTONOMOUS MEDEVAC ROUTE OPTIMIZER</div>
+            <div class="module-data" id="mod10-output">
+                Standby: Awaiting verified threat coordinates for casualty evacuation routing.
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const canvas = document.getElementById('tacticalMap');
+    const ctx = canvas.getContext('2d');
+
+    const sensors = [
+        { name: 'S1', x: 50, y: 370 },
+        { name: 'S2', x: 550, y: 370 },
+        { name: 'S3', x: 550, y: 50 },
+        { name: 'S4', x: 50, y: 50 }
+    ];
+
+    const hospitals = [
+        { name: 'Field Hosp Alpha', x: 90, y: 90 },
+        { name: 'Surg Base Bravo', x: 510, y: 110 }
+    ];
+
+    const units = [
+        { name: 'MEDEVAC-Heli-01', x: 110, y: 330, speed: 65 },
+        { name: 'Armored-Amb-02', x: 470, y: 340, speed: 22 }
+    ];
+
+    function drawBaseMap() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        // Grid lines
+        ctx.strokeStyle = '#132033';
+        ctx.lineWidth = 1;
+        for (let x = 0; x <= canvas.width; x += 50) {
+            ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, canvas.height); ctx.stroke();
+        }
+        for (let y = 0; y <= canvas.height; y += 50) {
+            ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(canvas.width, y); ctx.stroke();
+        }
+
+        // Sensors
+        sensors.forEach(s => {
+            ctx.fillStyle = '#00f0ff';
+            ctx.beginPath(); ctx.arc(s.x, s.y, 6, 0, Math.PI * 2); ctx.fill();
+            ctx.fillText(s.name, s.x - 8, s.y - 10);
+        });
+
+        // Hospitals
+        hospitals.forEach(h => {
+            ctx.fillStyle = '#00ff88';
+            ctx.fillRect(h.x - 7, h.y - 7, 14, 14);
+            ctx.fillText(h.name, h.x - 35, h.y - 12);
+        });
+
+        // Units
+        units.forEach(u => {
+            ctx.fillStyle = '#ffaa00';
+            ctx.beginPath(); ctx.arc(u.x, u.y, 6, 0, Math.PI * 2); ctx.fill();
+            ctx.fillText(u.name, u.x - 35, u.y + 18);
+        });
+    }
+
+    function simulateThreat(isCyberAttack) {
+        drawBaseMap();
+
+        // Random explosion coordinate inside sector
+        const trueX = Math.floor(150 + Math.random() * 300);
+        const trueY = Math.floor(120 + Math.random() * 180);
+        const error = (Math.random() * 4.5 + 1.2).toFixed(2);
+
+        // Convert canvas to 2000m scale
+        const meterX = (trueX * 3.33).toFixed(1);
+        const meterY = ((420 - trueY) * 4.76).toFixed(1);
+
+        // Draw acoustic waves from sensors to threat
+        ctx.strokeStyle = 'rgba(0, 240, 255, 0.25)';
+        ctx.setLineDash([4, 4]);
+        sensors.forEach(s => {
+            ctx.beginPath(); ctx.moveTo(s.x, s.y); ctx.lineTo(trueX, trueY); ctx.stroke();
+        });
+        ctx.setLineDash([]);
+
+        // Draw Explosion
+        ctx.fillStyle = '#ff3b5c';
+        ctx.beginPath(); ctx.arc(trueX, trueY, 9, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = 'rgba(255, 59, 92, 0.5)';
+        ctx.beginPath(); ctx.arc(trueX, trueY, 22, 0, Math.PI * 2); ctx.stroke();
+        ctx.fillStyle = '#ff3b5c';
+        ctx.fillText('THREAT DETECTED', trueX - 40, trueY - 26);
+
+        // Update Module 4
+        document.getElementById('mod4-output').innerHTML = `
+            <strong>Explosion Detected!</strong><br>
+            Estimated Coord: <strong>X=${meterX}m, Y=${meterY}m</strong><br>
+            TDOA Localization Error: <strong>${error} meters</strong>
+        `;
+
+        const mod5Box = document.getElementById('mod5-box');
+        if (isCyberAttack) {
+            mod5Box.classList.add('alert');
+            document.getElementById('mod5-output').innerHTML = `
+                Network Status: <span class="badge badge-alert">ALERT: SPOOFING / DDoS DETECTED!</span><br>
+                Packet Rate: 468.0 Hz | Latency: 192.4 ms | Node Isolated!
+            `;
+            document.getElementById('mod10-output').innerHTML = `
+                <strong style="color:#ff3b5c;">DISPATCH HALTED:</strong> Telemetry data compromised by cyber intrusion. Re-verifying backup mesh link...
+            `;
+            return;
+        }
+
+        // Safe Telemetry
+        mod5Box.classList.remove('alert');
+        document.getElementById('mod5-output').innerHTML = `
+            Network Status: <span class="badge badge-safe">SAFE (VERIFIED)</span><br>
+            Packet Rate: 50.8 Hz | Latency: 11.4 ms | Isolation Forest Score: +0.89
+        `;
+
+        // Module 10 Best Route Calculation
+        let bestUnit = units[0];
+        let bestHosp = hospitals[0];
+        let minTime = Infinity;
+
+        units.forEach(u => {
+            const d1 = Math.hypot(u.x - trueX, u.y - trueY) * 4;
+            hospitals.forEach(h => {
+                const d2 = Math.hypot(trueX - h.x, trueY - h.y) * 4;
+                const timeSec = (d1 + d2) / u.speed;
+                if (timeSec < minTime) {
+                    minTime = timeSec;
+                    bestUnit = u;
+                    bestHosp = h;
+                }
+            });
+        });
+
+        // Draw MEDEVAC Optimal Route
+        ctx.strokeStyle = '#00ff88';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(bestUnit.x, bestUnit.y);
+        ctx.lineTo(trueX, trueY);
+        ctx.lineTo(bestHosp.x, bestHosp.y);
+        ctx.stroke();
+
+        document.getElementById('mod10-output').innerHTML = `
+            Assigned Unit: <strong>${bestUnit.name}</strong><br>
+            Target Hospital: <strong>${bestHosp.name}</strong><br>
+            Optimal ETA: <strong>${(minTime / 60).toFixed(2)} mins</strong> (Safe Rerouted Path)
+        `;
+    }
+
+    drawBaseMap();
+</script>
+</body>
+</html>
